@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Gabarito Variable", system-ui, sans-serif;
+
+  --color-ink: #14213d; /* text */
+  --color-muted: #55607a; /* secondary text */
+  --color-line: #8a97b1; /* borders of things you can use */
+  --color-cloth: #2451a6; /* the tablecloth: brand and actions */
+  --color-cloth-dark: #183a7a;
+  --color-cloth-pale: #eaf0fb;
+  --color-tomato: #b3261e; /* errors and cancelling */
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-cloth);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Blue gingham: two sets of half-transparent stripes, darker where they cross. */
+  .gingham {
+    background-image:
+      linear-gradient(90deg, rgb(36 81 166 / 0.55) 50%, transparent 50%),
+      linear-gradient(rgb(36 81 166 / 0.55) 50%, transparent 50%);
+    background-size: 28px 28px;
+  }
+
+  .button {
+    @apply inline-block cursor-pointer rounded-md bg-cloth px-5 py-3 text-center font-semibold text-white hover:bg-cloth-dark disabled:cursor-wait disabled:opacity-60;
+  }
+
+  .button-danger {
+    @apply bg-tomato hover:bg-tomato/85;
+  }
+
+  .input {
+    @apply w-full rounded-md border border-line bg-white px-3 py-3 aria-invalid:border-2 aria-invalid:border-tomato;
+  }
+
+  .link {
+    @apply text-cloth underline underline-offset-4 hover:text-cloth-dark;
+  }
+}

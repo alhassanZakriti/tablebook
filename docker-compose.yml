@@ -1,0 +1,79 @@
+# Local development stack: docker compose up
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data # keeps data when the container is recreated
+    healthcheck:
+      # $$ passes a literal $ through, so the variable is read inside the container.
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./api
+      target: dev
+    # Migrate first; the server only starts if the migrations succeed.
+    command: sh -c "python manage.py migrate && exec python manage.py runserver 0.0.0.0:8000"
+    env_file: .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # urlopen raises (exit code 1) on a 503. The slim image has no curl.
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    develop:
+      watch:
+        - action: rebuild
+          path: ./api/requirements.txt
+        - action: rebuild
+          path: ./api/requirements-dev.txt
+        - action: sync
+          path: ./api
+          target: /app
+
+  web:
+    build:
+      context: ./web
+      target: dev
+    environment:
+      API_URL: ${API_URL}
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000').then((r) => process.exit(r.ok ? 0 : 1))"
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    develop:
+      watch:
+        - action: rebuild
+          path: ./web/package-lock.json
+        - action: sync
+          path: ./web
+          target: /app
+
+volumes:
+  db-data:
